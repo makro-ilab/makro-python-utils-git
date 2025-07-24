@@ -1,5 +1,7 @@
 import inspect
 import re
+from types import NoneType, UnionType
+from typing import get_args
 
 convert_to_snake_regex = re.compile("((?<=[a-z0-9])[A-Z]|(?!^)[A-Z](?=[a-z]))")
 
@@ -34,3 +36,15 @@ def get_class_that_defined_method(meth):
         )
     print("this is neither a function nor a method")
     return None  # not required since None would have been implicitly returned anyway
+
+
+def expand_type_to_list(type, strip_none=True):
+    types = []
+    if strip_none:
+        if isinstance(type, UnionType):
+            for item in get_args(type):
+                if item is not NoneType:
+                    types.append(item)
+    else:
+        types.append(type)
+    return types
