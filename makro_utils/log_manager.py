@@ -1,5 +1,5 @@
 import logging
-from typing import cast
+from typing import cast, override
 
 base_loggers = {
     "root": logging.INFO,
@@ -23,6 +23,14 @@ class TraceLogger(logging.getLoggerClass()):
 
     def __init__(self, name, level=logging.NOTSET):
         super().__init__(name, level)
+
+    @override
+    def log(self, level: int, arg, *args, **kwargs):
+        if self.isEnabledFor(level):
+            msg = arg
+            if callable(arg):
+                msg = arg()
+            self._log(level, msg, args, stacklevel=2, **kwargs)
 
     def warn(self, arg, *args, **kwargs):
         """Convenience function that allows lazy processing of the logging statement.
@@ -144,21 +152,24 @@ class LogManager:
 
     *** Examples of using this class are in 'test/test_logging.py' ***
 
-    Briefly, to obtain and use a logger accepting its current (possibly inherited) level, you simply call:
+    Briefly, to obtain and use a logger accepting its current (possibly inherited) level, call:
 
       logger = LogManager.get_logger('actorsim.module.class')
       logger.info("...")
       logger.debug("...")
       etc.
 
-    To obtain and use a logger while explicitly setting its level to INFO (evermore), simply call:
+    To obtain and use a logger while explicitly setting its level to INFO (evermore), call:
       logger = LogManager.get_logger_setting_level('actorsim.module.class', logging_tmp.INFO)
       logger.info("...")
       logger.debug("...")
       etc.
 
+    ## Deferring String Construction
+
     The default behavior for python is to strictly evaluate any arguments you pass into
     logging methods as well as format the string that you pass as the message.
+    This can be costly in programs that contain a lot of logging.
 
     You can partially defer the work of evaluating the arguments to a log message by passing in
     arguments instead of a completed string.  To do this, call:
@@ -166,10 +177,10 @@ class LogManager:
     instead of
       logger.info("...%s %s"% arg1, arg2) which will format the string before passing the msg.
 
-    If you are using python 3.4 or later, you can completely defer the work of formatting a string
-    by passing in:
+    For Python 3.4+, the TraceLogger class supports completely deferring string construction
+    by calling:
       logger.info(lambda:f"...{arg1}.. {arg2}")
-    The lambda function will be called if the logging level is enabled.
+    The lambda function will be called, constructing if the logging level is enabled.
     """
 
     """Convenience members linking to standard and custom logging_tmp levels.
