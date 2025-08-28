@@ -16,11 +16,25 @@ LINKABLE_FORMAT = "%(pathname)s:%(lineno)3s %(name)s:%(funcName)s()]:%(levelname
 DEFAULT_FORMAT = TERSE_FORMAT
 
 
-class TraceLogger(logging.getLoggerClass()):
-    TRACE = 5
-    TRACE_V = 4  # verbose
-    TRACE_VV = 3  # very verbose
+# extend the levels from the logging module
+CRITICAL = logging.CRITICAL  # 50
+FATAL = CRITICAL
+ERROR = logging.ERROR  # 40
+WARNING = logging.WARNING  # 30
+WARN = WARNING
+INFO = logging.INFO  # 20
+DEBUG = logging.DEBUG  # 10
+TRACE = 5
+TRACE_V = 4  # verbose
+TRACE_VV = 3  # very verbose
+NOTSET = logging.NOTSET  # 0
 
+logging.addLevelName(TRACE, "TRACE")
+logging.addLevelName(TRACE_V, "TRACE_V")
+logging.addLevelName(TRACE_VV, "TRACE_VV")
+
+
+class TraceLogger(logging.getLoggerClass()):
     def __init__(self, name, level=logging.NOTSET):
         super().__init__(name, level)
 
@@ -37,44 +51,44 @@ class TraceLogger(logging.getLoggerClass()):
 
         See class descriptions for the LogManager for details.
         """
-        if self.isEnabledFor(LogManager.WARN):
+        if self.isEnabledFor(WARN):
             msg = arg
             if callable(arg):
                 msg = arg()
-            self._log(LogManager.WARN, msg, args, stacklevel=2, **kwargs)
+            self._log(WARN, msg, args, stacklevel=2, **kwargs)
 
     def warning(self, arg, *args, **kwargs):
         """Convenience function that allows lazy processing of the logging statement.
 
         See class descriptions for the LogManager for details.
         """
-        if self.isEnabledFor(LogManager.WARN):
+        if self.isEnabledFor(WARN):
             msg = arg
             if callable(arg):
                 msg = arg()
-            self._log(LogManager.WARN, msg, args, stacklevel=2, **kwargs)
+            self._log(WARN, msg, args, stacklevel=2, **kwargs)
 
     def info(self, arg, *args, **kwargs):
         """Convenience function that allows lazy processing of the logging statement.
 
         See class descriptions for the LogManager for details.
         """
-        if self.isEnabledFor(LogManager.INFO):
+        if self.isEnabledFor(INFO):
             msg = arg
             if callable(arg):
                 msg = arg()
-            self._log(LogManager.INFO, msg, args, stacklevel=2, **kwargs)
+            self._log(INFO, msg, args, stacklevel=2, **kwargs)
 
     def debug(self, arg, *args, **kwargs):
         """Convenience function that allows lazy processing of the logging statement.
 
         See class descriptions for the LogManager for details.
         """
-        if self.isEnabledFor(LogManager.DEBUG):
+        if self.isEnabledFor(DEBUG):
             msg = arg
             if callable(arg):
                 msg = arg()
-            self._log(LogManager.DEBUG, msg, args, stacklevel=2, **kwargs)
+            self._log(DEBUG, msg, args, stacklevel=2, **kwargs)
 
     def trace(self, msg, *args, **kwargs):
         """Log 'msg % args' with severity 'TraceLogger.TRACE'.
@@ -84,8 +98,8 @@ class TraceLogger(logging.getLoggerClass()):
 
         logger.debug("Houston, we have a %s", "thorny problem", exc_info=1)
         """
-        if self.isEnabledFor(TraceLogger.TRACE):
-            self._log(TraceLogger.TRACE, msg, args, stacklevel=2, **kwargs)
+        if self.isEnabledFor(TRACE):
+            self._log(TRACE, msg, args, stacklevel=2, **kwargs)
 
     def trace_v(self, msg, *args, **kwargs):
         """Log 'msg % args' with severity 'TraceLogger.TRACE_V' (verbose tracing).
@@ -95,8 +109,8 @@ class TraceLogger(logging.getLoggerClass()):
 
         logger.debug("Houston, we have a %s", "thorny problem", exc_info=1)
         """
-        if self.isEnabledFor(TraceLogger.TRACE_V):
-            self._log(TraceLogger.TRACE_V, msg, args, stacklevel=2, **kwargs)
+        if self.isEnabledFor(TRACE_V):
+            self._log(TRACE_V, msg, args, stacklevel=2, **kwargs)
 
     def trace_vv(self, msg, *args, **kwargs):
         """Log 'msg % args' with severity 'TraceLogger.TRACE_VV' (very verbose tracing).
@@ -106,8 +120,8 @@ class TraceLogger(logging.getLoggerClass()):
 
         logger.debug("Houston, we have a %s", "thorny problem", exc_info=1)
         """
-        if self.isEnabledFor(TraceLogger.TRACE_VV):
-            self._log(TraceLogger.TRACE_VV, msg, args, **kwargs)
+        if self.isEnabledFor(TRACE_VV):
+            self._log(TRACE_VV, msg, args, **kwargs)
 
     def log_lines(self, lines, level: int = logging.INFO, *args, **kwargs):
         if self.isEnabledFor(level):
@@ -115,12 +129,9 @@ class TraceLogger(logging.getLoggerClass()):
                 self._log(level, line, args, stacklevel=2, **kwargs)
 
     def debug_lines(self, lines):
-        self.log_lines(lines, logging.DEBUG)
+        self.log_lines(lines, DEBUG)
 
 
-logging.addLevelName(TraceLogger.TRACE, "TRACE")
-logging.addLevelName(TraceLogger.TRACE_V, "TRACE_V")
-logging.addLevelName(TraceLogger.TRACE_VV, "TRACE_VV")
 logging.setLoggerClass(TraceLogger)
 
 
@@ -182,18 +193,6 @@ class LogManager:
       logger.info(lambda:f"...{arg1}.. {arg2}")
     The lambda function will be called, constructing if the logging level is enabled.
     """
-
-    """Convenience members linking to standard and custom logging_tmp levels.
-       Eliminates needing to import logging_tmp for these variables. """
-    CRITICAL = logging.CRITICAL
-    FATAL = CRITICAL
-    ERROR = logging.ERROR
-    WARNING = logging.WARNING
-    WARN = WARNING
-    INFO = logging.INFO
-    DEBUG = logging.DEBUG
-    TRACE = TraceLogger.TRACE
-    NOTSET = logging.NOTSET
 
     _logger = None
 
@@ -260,7 +259,7 @@ class LogManager:
     #########################################
 
     @staticmethod
-    def add_console_handler(level: int = TraceLogger.TRACE):
+    def add_console_handler(level: int = TRACE):
         """Create or update a console handler at level
 
         If the handler already exists, update the existing console handler to that level ."""
@@ -282,13 +281,13 @@ class LogManager:
         return ch
 
     @staticmethod
-    def __define_default_console_handler_if_no_handlers(level: int = TraceLogger.TRACE):
+    def __define_default_console_handler_if_no_handlers(level: int = TRACE):
         if len(LogManager.handlers) == 0:
             LogManager.__init()
             LogManager.add_console_handler(level)
 
     @staticmethod
-    def __define_console_handler_if_missing(level: int = TraceLogger.TRACE):
+    def __define_console_handler_if_missing(level: int = TRACE):
         if "console" not in LogManager.handlers:
             LogManager.add_console_handler(level)
 
